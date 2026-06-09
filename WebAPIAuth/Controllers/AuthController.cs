@@ -26,8 +26,8 @@ namespace WebAPIAuth.Controllers
                 {
                     return Ok(ResponseResult<string>.Failure(null, result.Item2));
                 }
-
-                return Ok(ResponseResult<string>.Success(null, result.Item2));
+                var ResponseMessage = ResponseResult<string>.Success(null, result.Item2);
+                return Ok(ResponseMessage);
 
             }
             catch (Exception ex) 
@@ -35,5 +35,6 @@ namespace WebAPIAuth.Controllers
                 return BadRequest(ResponseResult<string>.Failure(null, ex.Message));
             }
         }
+
     }
 }

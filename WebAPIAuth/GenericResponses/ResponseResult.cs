@@ -11,9 +11,9 @@
         {
             var responseSucess = new ResponseResult<T>()
             {
-                Data = data,
+                Status = true,
                 Message = message,
-                Status = true
+                Data = data,
             };
             return responseSucess;
             
@@ -23,9 +23,9 @@
         {
             var reponseFailure = new ResponseResult<T>
             {
-                Data = data,
+                Status = false,
                 Message = Message,
-                Status = false
+                Data = data,
             };
             return reponseFailure;
         }

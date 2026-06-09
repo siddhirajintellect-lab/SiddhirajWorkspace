@@ -43,6 +43,7 @@ namespace WebAPIAuth.Services
                 return new Tuple<int, string>(0, "This user is already exists");
             }
 
+            
             _context.AccountUsers.Add(new Entities.User
             {
                 Id = Guid.NewGuid(),
