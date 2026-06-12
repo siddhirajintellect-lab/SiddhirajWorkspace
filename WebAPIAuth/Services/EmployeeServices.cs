@@ -15,62 +15,52 @@ namespace WebAPIAuth.Services
     {
         public async Task<Tuple<int, List<EmployeeDto>>> GetEmployees()
         {
-            try
-            {
-                var data = await _context.Employees.AsNoTracking().Select(x => new EmployeeDto
-                {
-                    Id = x.Id,
-                    Name = x.Name,
-                    CreatedDate = x.CreatedDate,
-                    LastModifiedDate = x.LastModifiedDate,
-                    DOB = x.Dob,
-                    Position = x.Position,
-                    Department = x.Department,
-                    EmailAddress = x.EmailAddress
-                }).ToListAsync();
 
-                return new Tuple<int, List<EmployeeDto>>(1, data);
-            }
-            catch
+            var data = await _context.Employees.AsNoTracking().Select(x => new EmployeeDto
             {
-                throw;
-            }
+                Id = x.Id,
+                Name = x.Name,
+                CreatedDate = x.CreatedDate,
+                LastModifiedDate = x.LastModifiedDate,
+                DOB = x.Dob,
+                Position = x.Position,
+                Department = x.Department,
+                EmailAddress = x.EmailAddress
+            }).ToListAsync();
+
+            return new Tuple<int, List<EmployeeDto>>(1, data);
+
 
         }
 
         public async Task<Tuple<int, string>> CreateEmployee(EmployeeDto employee)
         {
-            try
-            {
-                if (employee == null)
-                {
-                    return new Tuple<int, string>(0, "Employee data is null");
-                }
 
-                var existingEmployee = await _context.Employees.AnyAsync(e => e.EmailAddress == employee.EmailAddress);
-
-                if (existingEmployee)
-                {
-                    return new Tuple<int, string>(0, "tere nana ne 2 user ka same email rakha tha, naya email address de sale");
-                }
-                await _context.Employees.AddAsync(new Entities.Employee
-                {
-                    Id = Guid.NewGuid(),
-                    Name = employee.Name,
-                    CreatedDate = DateTime.UtcNow,
-                    LastModifiedDate = null,
-                    Dob = employee.DOB,
-                    Position = employee.Position,
-                    Department = employee.Department,
-                    EmailAddress = employee.EmailAddress
-                });
-                await _context.SaveChangesAsync();
-                return new Tuple<int, string>(1, "Employee created successfully");
-            }
-            catch
+            if (employee == null)
             {
-                throw;
+                return new Tuple<int, string>(0, "Employee data is null");
             }
+
+            var existingEmployee = await _context.Employees.AnyAsync(e => e.EmailAddress == employee.EmailAddress);
+
+            if (existingEmployee)
+            {
+                return new Tuple<int, string>(0, "tere nana ne 2 user ka same email rakha tha, naya email address de sale");
+            }
+            await _context.Employees.AddAsync(new Entities.Employee
+            {
+                Id = Guid.NewGuid(),
+                Name = employee.Name,
+                CreatedDate = DateTime.UtcNow,
+                LastModifiedDate = null,
+                Dob = employee.DOB,
+                Position = employee.Position,
+                Department = employee.Department,
+                EmailAddress = employee.EmailAddress
+            });
+            await _context.SaveChangesAsync();
+            return new Tuple<int, string>(1, "Employee created successfully");
+
         }
 
         public async Task<Tuple<int, string>> UpdateEmployee(EmployeeDto emploee)
