@@ -97,6 +97,7 @@ class Program
                 RSASignaturePadding.Pkcs1
             );
 
+
             if (!isValid)
             {
                 throw new Exception("Server signature verification failed");
