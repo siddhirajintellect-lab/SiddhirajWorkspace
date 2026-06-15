@@ -41,6 +41,7 @@ namespace MiddlewareHandshake.Filters
                         aes.Encrypt(nonce, plaintext, ciphertext, tag);
                     }
 
+
                     //Create Secure Response
                     var secureResponse =
                         new SecureApiResponse
