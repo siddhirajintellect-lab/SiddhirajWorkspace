@@ -1,0 +1,6 @@
+@MiddlewareHandshake_HostAddress = http://localhost:5243
+
+GET {{MiddlewareHandshake_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
