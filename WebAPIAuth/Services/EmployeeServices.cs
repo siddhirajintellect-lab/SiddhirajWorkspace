@@ -72,7 +72,7 @@ namespace WebAPIAuth.Services
             var existingEmployee = await _context.Employees.FirstOrDefaultAsync(e => e.EmailAddress == emploee.EmailAddress);
             if (existingEmployee == null)
             {
-                return new Tuple<int, string>(0, "Jo employee database mai nahi hai usko edit kaise karega sale...");
+                return new Tuple<int, string>(0, "Jo DMAT database mai nahi hai usko edit kaise karega sale.....naya dmat bhej pehle....");
             }
             existingEmployee.Name = string.IsNullOrWhiteSpace(emploee.Name) ? existingEmployee.Name : emploee.Name;
             existingEmployee.Dob = emploee.DOB ?? existingEmployee.Dob;

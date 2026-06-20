@@ -76,7 +76,7 @@ namespace WebAPIAuth.Services
             var tokenDescriptor = new SecurityTokenDescriptor
             {
                 Subject = new System.Security.Claims.ClaimsIdentity(claims),
-                Expires = DateTime.UtcNow.AddMinutes(50),
+                Expires = DateTime.UtcNow.AddMinutes(2),
                 Issuer = "Siddhiraj-client",
                 Audience = "Siddhiraj-backend",
                 SigningCredentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256Signature),
