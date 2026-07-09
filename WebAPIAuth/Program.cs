@@ -1,12 +1,75 @@
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Serilog;
+using Serilog.Events;
 using WebAPIAuth.Data;
 using WebAPIAuth.IService;
 using WebAPIAuth.Middleware;
 using WebAPIAuth.Services;
+using WebAPIAuth.Extensions;
+
 
 var builder = WebApplication.CreateBuilder(args);
+
+builder.Host.UseSerilog((context, services, logger) =>
+{
+    logger
+        .MinimumLevel.Information()
+
+        .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+        .MinimumLevel.Override("Microsoft.AspNetCore", LogEventLevel.Warning)
+        .MinimumLevel.Override("Microsoft.EntityFrameworkCore", LogEventLevel.Warning)
+
+        .Enrich.FromLogContext()
+
+        // Console
+        .WriteTo.Console()
+
+        // Application Logs
+        .WriteTo.Logger(l => l
+            .Filter.ByExcluding(e => e.Level == LogEventLevel.Error ||
+                                     e.Level == LogEventLevel.Fatal ||
+        (
+            e.Properties.ContainsKey("SourceContext") &&
+            e.Properties["SourceContext"].ToString().Contains("RequestResponseLoggingMiddleware")
+        ))
+
+            .WriteTo.File(
+                "Logs/Application/application-.log",
+                rollingInterval: RollingInterval.Day,
+                retainedFileCountLimit: 30,
+                outputTemplate:
+                "[{Timestamp:yyyy-MM-dd HH:mm:ss}] [{Level:u3}] [{SourceContext}] {Message:lj}{NewLine}"
+            ))
+
+        // Error Logs
+        .WriteTo.Logger(l => l
+            .Filter.ByIncludingOnly(e =>
+                e.Level == LogEventLevel.Error ||
+                e.Level == LogEventLevel.Fatal)
+
+            .WriteTo.File(
+                "Logs/Error/error-.log",
+                rollingInterval: RollingInterval.Day,
+                retainedFileCountLimit: 30,
+                outputTemplate:
+                "[{Timestamp:yyyy-MM-dd HH:mm:ss}] [{Level:u3}] [{SourceContext}] {Message:lj}{NewLine}{Exception}"
+            ))
+
+        .WriteTo.Logger(l => l
+    .Filter.ByIncludingOnly(e =>
+        e.Properties.ContainsKey("SourceContext") &&
+        e.Properties["SourceContext"].ToString().Contains("RequestResponseLoggingMiddleware"))
+
+    .WriteTo.File(
+        "Logs/RequestResponse/requestresponse-.log",
+        rollingInterval: RollingInterval.Day,
+        retainedFileCountLimit: 30,
+        outputTemplate:
+        "[{Timestamp:yyyy-MM-dd HH:mm:ss}] [{Level:u3}] {Message:lj}{NewLine}"
+    ));
+});
 
 builder.Services.AddDbContext<AppDbContext>
     (options => options.UseSqlServer(builder.Configuration.GetConnectionString("MyConnection")));
@@ -52,6 +115,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
+app.UseRequestResponseLogging();
 
 app.UseAuthentication();
 

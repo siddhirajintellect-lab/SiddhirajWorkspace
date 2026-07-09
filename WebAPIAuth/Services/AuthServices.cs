@@ -14,16 +14,19 @@ namespace WebAPIAuth.Services
 {
     public class AuthServices : IAuthServices
     {
+        private readonly ILogger<AuthServices> _logger;
         private readonly AppDbContext _context;
-        public AuthServices(AppDbContext context) 
+        public AuthServices(AppDbContext context, ILogger<AuthServices> logger) 
         {
             _context = context;
+            _logger = logger;
         }
 
         public async Task<Tuple<int, TokenDto>> LoginUser(UserDto dto)
         {
             try
             {
+                _logger.LogInformation("LoginUser method called with email: {Email}", dto?.Email);
                 var TokenDto = new TokenDto();
                 if (dto ==null)
                 {
@@ -35,6 +38,7 @@ namespace WebAPIAuth.Services
                 if (existingUser == null)
                 {
                     TokenDto.Message = "This user is not exists, Please register first";
+                    _logger.LogWarning("user with email: {Email} not found in the database", dto?.Email);
                     return new Tuple<int, TokenDto>(0, TokenDto);
                 }
 
@@ -52,11 +56,13 @@ namespace WebAPIAuth.Services
                 TokenDto.Token = token;
                 TokenDto.Message = "Login successful";
 
+                _logger.LogInformation("Password stored successffully and jwt token generated for user: {Email}", dto?.Email);
                 return new Tuple<int, TokenDto>(1, TokenDto);
 
             }
             catch (Exception ex) 
             {
+                _logger.LogError(ex, "An error occurred while logging in user with email: {Email}", dto?.Email);
                 throw new Exception("error occured" + ex);
             }
         }
@@ -91,9 +97,11 @@ namespace WebAPIAuth.Services
 
         public async Task<Tuple<int,string>> RegisterUser(UserDto dto)
         {
+            _logger.LogInformation("RegisterUser method called with email: {Email}", dto?.Email);
             var existingUser = await _context.AccountUsers.AnyAsync(x => x.Email == dto.Email); //return true or false
             if (existingUser)
             {
+                _logger.LogWarning("User with email: {Email} already exists", dto?.Email);
                 return new Tuple<int, string>(0, "This user is already exists");
             }
 
@@ -107,6 +115,7 @@ namespace WebAPIAuth.Services
 
             });
             await _context.SaveChangesAsync();
+            _logger.LogInformation("User with email: {Email} registered successfully", dto?.Email);
             return new Tuple<int, string>(1, "User Registered Succesffully!");
         }
 
@@ -114,6 +123,7 @@ namespace WebAPIAuth.Services
         {
             var passwordHasher = new PasswordHasher<string>();
             var hash = passwordHasher.HashPassword(dto.Email, dto.Password);
+            _logger.LogInformation("Password hashed for user: {Email}", dto?.Email);
             return hash;
         }
 

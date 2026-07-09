@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WebAPIAuth.Dto;
+using WebAPIAuth.Filters;
 using WebAPIAuth.GenericResponses;
 using WebAPIAuth.IService;
 using WebAPIAuth.Services;
@@ -12,6 +13,7 @@ namespace WebAPIAuth.Controllers
     public class EmployeeController(IEmployeeServices _employeeServices) : ControllerBase
     {
         [HttpGet("GetEmployees")]
+        [LoggingActionFilter]
         public async Task<IActionResult> GetEmployees()
         {
 
