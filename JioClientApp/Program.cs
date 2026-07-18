@@ -59,7 +59,7 @@ class Program
     {
         try
         {
-            //Calling handshake API
+            //====================================Calling handshake API==========================================
             using var clientEcdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256);
             byte[] clientPublicKey = clientEcdh.PublicKey.ExportSubjectPublicKeyInfo();
 
@@ -81,7 +81,10 @@ class Program
 
             HandshakeResponse handshakeResponse =  MessagePackSerializer.Deserialize<HandshakeResponse>(responseBytes);
 
-            // VERIFY SIGNATURE HERE
+
+
+            //========================VERIFY SIGNATURE HERE===========================================
+
             string certPath = Path.Combine(
                 AppDomain.CurrentDomain.BaseDirectory,
                 "Certificate",
@@ -108,7 +111,8 @@ class Program
 
             string sessionId = handshakeResponse.session_id;
 
-            //Creationof shared secret using server public key and client private key
+            //==============Creationof shared secret using server public key and client private key====================
+
             using var serverEcdh = ECDiffieHellman.Create();
             serverEcdh.ImportSubjectPublicKeyInfo(handshakeResponse.server_public_key,out _);
             
@@ -119,7 +123,10 @@ class Program
             byte[] aesKey = HkdfHelper.DeriveKey(sharedSecret, salt, info, 32);
 
 
-            //Secure message API call
+            
+            
+            //======================Secure message API call=========================================
+
             string message = "HELLO from CLIENT";
             byte[] plaintext = System.Text.Encoding.UTF8.GetBytes(message);
             
@@ -146,8 +153,12 @@ class Program
 
             HttpResponseMessage secureResponse = await client.PostAsync("https://localhost:7225/api/Auth/secure-message", secureContent);
             byte[] secureResponseBytes = await secureResponse.Content.ReadAsByteArrayAsync();
-            SecureApiResponse secureApiResponse = MessagePackSerializer.Deserialize<SecureApiResponse>(secureResponseBytes);
 
+
+
+           //=======================================Decrypting the response from server=========================================
+           
+            SecureApiResponse secureApiResponse = MessagePackSerializer.Deserialize<SecureApiResponse>(secureResponseBytes);
             byte[] responsePlaintext = new byte[secureApiResponse.ciphertext.Length];
 
             using (var aes = new AesGcm(aesKey))
@@ -163,7 +174,7 @@ class Program
         
         catch (Exception ex)
         {
-            
+            Console.WriteLine($"Error: {ex.Message}");
         }
 
         Console.ReadKey();
