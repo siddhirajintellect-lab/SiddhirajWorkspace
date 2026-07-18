@@ -1,14 +1,17 @@
+using Asp.Versioning;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Serilog;
 using Serilog.Events;
+using System.Security.Claims;
+using System.Threading.RateLimiting;
 using WebAPIAuth.Data;
+using WebAPIAuth.Extensions;
 using WebAPIAuth.IService;
 using WebAPIAuth.Middleware;
 using WebAPIAuth.Services;
-using WebAPIAuth.Extensions;
-
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -96,6 +99,50 @@ builder.Services.AddAuthentication(options =>
     };
 });
 
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+
+    options.OnRejected = async (context, token) =>
+    {
+        context.HttpContext.Response.ContentType = "application/json";
+
+        await context.HttpContext.Response.WriteAsync(
+            "{\"message\":\"Too many requests. Please try again later.\"}",
+            token);
+    };
+
+    options.AddPolicy("PerUserPolicy", httpContext =>
+    {
+        var userId = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        if (string.IsNullOrEmpty(userId))
+        {
+            userId = httpContext.Connection.RemoteIpAddress?.ToString() ?? "anonymous";
+        }
+
+        return RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: userId,
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 5,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+                QueueProcessingOrder = QueueProcessingOrder.OldestFirst
+            });
+    });
+});
+
+builder.Services
+    .AddApiVersioning(options =>
+    {
+        options.DefaultApiVersion = new ApiVersion(1, 0);
+        options.AssumeDefaultVersionWhenUnspecified = true;
+        options.ReportApiVersions = true;
+        options.ApiVersionReader = new UrlSegmentApiVersionReader();
+    })
+    .AddMvc();
+
 builder.Services.AddAuthorization();
 
 // Add services to the container.
@@ -113,15 +160,17 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+app.UseMiddleware<ExceptionMiddleware>();
+
 app.UseHttpsRedirection();
 
 app.UseRequestResponseLogging();
 
 app.UseAuthentication();
 
-app.UseAuthorization();
+app.UseRateLimiter();
 
-app.UseMiddleware<ExceptionMiddleware>();
+app.UseAuthorization();
 
 app.MapControllers();
 

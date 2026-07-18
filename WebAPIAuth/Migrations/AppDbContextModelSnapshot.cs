@@ -73,6 +73,33 @@ namespace WebAPIAuth.Migrations
                     b.ToTable("Employees");
                 });
 
+            modelBuilder.Entity("WebAPIAuth.Entities.RefreshToken", b =>
+                {
+                    b.Property<Guid>("id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ExpiryDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsRevoked")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("name")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.HasKey("id");
+
+                    b.ToTable("RefreshTokens");
+                });
+
             modelBuilder.Entity("WebAPIAuth.Entities.Salary", b =>
                 {
                     b.Property<int>("SalaryBandId")

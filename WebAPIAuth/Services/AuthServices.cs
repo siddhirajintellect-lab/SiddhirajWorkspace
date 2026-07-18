@@ -52,7 +52,8 @@ namespace WebAPIAuth.Services
                     return new Tuple<int, TokenDto>(0, TokenDto);
                 }
 
-                var token = GetJwtToken(dto);
+                var token = GetJwtToken(existingUser);
+
                 TokenDto.Token = token;
                 TokenDto.Message = "Login successful";
 
@@ -67,7 +68,7 @@ namespace WebAPIAuth.Services
             }
         }
 
-        private string GetJwtToken(UserDto user)
+        private string GetJwtToken(Entities.User user)
         {
             var claims = new[]
             {

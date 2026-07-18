@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using WebAPIAuth.Dto;
 using WebAPIAuth.Filters;
 using WebAPIAuth.GenericResponses;
@@ -9,6 +10,7 @@ namespace WebAPIAuth.Controllers
 {
     [Authorize]
     [Route("api/[controller]")]
+    [EnableRateLimiting("PerUserPolicy")]
     [ApiController]
     public class EmployeeController(IEmployeeServices _employeeServices) : ControllerBase
     {

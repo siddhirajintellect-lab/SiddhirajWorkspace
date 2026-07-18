@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using Asp.Versioning;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using WebAPIAuth.Dto;
@@ -6,9 +7,10 @@ using WebAPIAuth.GenericResponses;
 using WebAPIAuth.IService;
 namespace WebAPIAuth.Controllers
 {
-
-    [Route("api/[Controller]")]
     [ApiController]
+    [ApiVersion("1.0")]
+    [Route("api/v{version:apiVersion}/[Controller]")]
+  
     public class AuthController : ControllerBase
     {
         private readonly IAuthServices _authServices;
@@ -18,6 +20,7 @@ namespace WebAPIAuth.Controllers
         }
 
         [HttpPost("RegisterUser")]
+        [MapToApiVersion("1.0")]
         public async Task<IActionResult> Register([FromBody] UserDto UserData)
         {
             var result = await _authServices.RegisterUser(UserData);
@@ -31,6 +34,7 @@ namespace WebAPIAuth.Controllers
 
         }
         [HttpPost("Login")]
+        [MapToApiVersion("1.0")]
         public async Task<IActionResult> Login([FromBody] UserDto UserData)
         {
             var result = await _authServices.LoginUser(UserData);

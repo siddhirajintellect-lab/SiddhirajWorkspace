@@ -5,7 +5,8 @@ namespace WebAPIAuth.Filters
     public class LoggingActionFilter : ActionFilterAttribute
     {
         public override void OnActionExecuting(ActionExecutingContext context)
-        {
+        { // ActionExecutingContext is like a bag of information that contains details about the action being executed, such as the controller, action name, and action arguments.
+           
             Console.WriteLine("========== BEFORE ACTION ==========");
 
             Console.WriteLine($"Controller : {context.Controller.GetType().Name}");
