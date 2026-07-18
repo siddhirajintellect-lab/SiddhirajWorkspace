@@ -28,6 +28,8 @@ namespace MiddlewareHandshake.Controllers
         {
             try
             {
+                //Creation of aes key in server side using ECDH algorithm.
+
                 byte[] clientPubKey = request.client_public_key;
                 using var serverEcdh = ECDiffieHellman.Create(ECCurve.NamedCurves.nistP256); //Will create public key and private key
                 byte[] serverPublicKey = serverEcdh.PublicKey.ExportSubjectPublicKeyInfo(); //Extraction of public key
@@ -46,7 +48,6 @@ namespace MiddlewareHandshake.Controllers
                 SessionStore.Sessions[sessionId] = aesKey;
 
 
-                //var cert = new X509Certificate2("Certificate/STAR_sajagonline_com.pfx", _configuration["AppSettings:Pfxpassword"]);
 
                 using var rsa = _certificate.GetRSAPrivateKey();
 
@@ -56,18 +57,24 @@ namespace MiddlewareHandshake.Controllers
                     RSASignaturePadding.Pkcs1
                 );
 
-
                 //string signature = Convert.ToBase64String(signatureBytes);
-                return Ok(new HandshakeResponseMessagePack
+                var response = new HandshakeResponseMessagePack
                 {
                     session_id = sessionId,
                     server_public_key = serverPublicKey,
                     signature = signatureBytes,
-                });
+                };
+
+                return Ok(response);
             }
             catch (Exception ex)
             {
-                return BadRequest(ex.Message);
+                return BadRequest(new
+                {
+                    ex.Message,
+                    ex.StackTrace,
+                    Inner = ex.InnerException?.Message
+                });
             }
         }
 
