@@ -73,6 +73,7 @@ builder.Host.UseSerilog((context, services, logger) =>
         "[{Timestamp:yyyy-MM-dd HH:mm:ss}] [{Level:u3}] {Message:lj}{NewLine}"
     ));
 });
+builder.Services.AddMemoryCache();
 
 builder.Services.AddDbContext<AppDbContext>
     (options => options.UseSqlServer(builder.Configuration.GetConnectionString("MyConnection")));
@@ -144,6 +145,15 @@ builder.Services
     .AddMvc();
 
 builder.Services.AddAuthorization();
+
+builder.Services.AddHttpClient<IJsonPlaceholderService, JsonPlaceholderService>(client =>
+{
+    client.BaseAddress = new Uri("https://jsonplaceholder.typicode.com/");
+
+    client.Timeout = TimeSpan.FromSeconds(30);
+
+    client.DefaultRequestHeaders.Add("Accept", "application/json");
+});
 
 // Add services to the container.
 builder.Services.AddControllers();

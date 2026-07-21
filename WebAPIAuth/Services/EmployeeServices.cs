@@ -8,10 +8,13 @@ using WebAPIAuth.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using System.Security.Cryptography.Xml;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace WebAPIAuth.Services
 {
-    public class EmployeeServices(AppDbContext _context) : IEmployeeServices
+    public class EmployeeServices(AppDbContext _context, 
+        IJsonPlaceholderService _jsonPlaceholderService, 
+        IMemoryCache _cache) : IEmployeeServices
     {
         public async Task<Tuple<int, List<EmployeeDto>>> GetEmployees()
         {
@@ -40,6 +43,8 @@ namespace WebAPIAuth.Services
             {
                 return new Tuple<int, string>(0, "Employee data is null");
             }
+
+            var user = await _jsonPlaceholderService.GetUserAsync(1);
 
             var existingEmployee = await _context.Employees.AnyAsync(e => e.EmailAddress == employee.EmailAddress);
 
@@ -81,7 +86,10 @@ namespace WebAPIAuth.Services
             existingEmployee.EmailAddress = string.IsNullOrWhiteSpace(emploee.EmailAddress) ? existingEmployee.EmailAddress : emploee.EmailAddress;
 
             _context.Employees.Update(existingEmployee);
+
             await _context.SaveChangesAsync();
+
+            _cache.Remove($"Employee_{emploee.Id}");
 
             return new Tuple<int, string>(1, "Data Updated SuccessFully");
         }
@@ -104,6 +112,14 @@ namespace WebAPIAuth.Services
 
         public async Task<Tuple<int, EmployeeDto>> GetEmployeeById(Guid id)
         {
+            string cacheKey = $"Employee_{id}";
+            // Step 1 : Check Cache
+            if (_cache.TryGetValue(cacheKey, out EmployeeDto employee))
+            {
+                return new Tuple<int, EmployeeDto>(1, employee);
+            }
+
+            // Step 2 : Cache Miss -> Database
             var data = await _context.Employees.AsNoTracking().Where(x => x.Id == id).Select(x => new EmployeeDto
             {
                 Id = x.Id,
@@ -116,10 +132,21 @@ namespace WebAPIAuth.Services
                 Position = x.Position
 
             }).FirstOrDefaultAsync();
+
             if (data == null)
             {
                 return new Tuple<int, EmployeeDto>(0, null);
             }
+
+            //adding of data to cache
+            var casheOptions = new MemoryCacheEntryOptions()
+            {
+                AbsoluteExpirationRelativeToNow = TimeSpan.FromMinutes(10),
+                SlidingExpiration = TimeSpan.FromMinutes(5)
+            };
+
+            _cache.Set(cacheKey, data, casheOptions);
+
             return new Tuple<int, EmployeeDto>(1, data);
         }
     }
