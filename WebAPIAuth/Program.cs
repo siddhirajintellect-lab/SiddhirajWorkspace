@@ -20,6 +20,7 @@ using WebAPIAuth.GenericResponses;
 
 var builder = WebApplication.CreateBuilder(args);
 
+
 builder.Host.UseSerilog((context, services, logger) =>
 {
     logger
