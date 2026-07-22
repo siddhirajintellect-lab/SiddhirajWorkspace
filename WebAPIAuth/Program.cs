@@ -1,5 +1,8 @@
 using Asp.Versioning;
+using FluentValidation;
+using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
@@ -12,6 +15,8 @@ using WebAPIAuth.Extensions;
 using WebAPIAuth.IService;
 using WebAPIAuth.Middleware;
 using WebAPIAuth.Services;
+using WebAPIAuth.Validations;
+using WebAPIAuth.GenericResponses;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -157,6 +162,29 @@ builder.Services.AddHttpClient<IJsonPlaceholderService, JsonPlaceholderService>(
 
 // Add services to the container.
 builder.Services.AddControllers();
+
+//Addition of FluentValidations
+builder.Services.AddFluentValidationAutoValidation();
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+builder.Services.Configure<ApiBehaviorOptions>(options =>
+{
+    options.InvalidModelStateResponseFactory = context =>
+    {
+        var errors = context.ModelState
+            .Values
+            .SelectMany(v => v.Errors)
+            .Select(e => e.ErrorMessage)
+            .ToList();
+
+        var response = ResponseResult<List<string>>.Failure(
+            errors,
+            "Validation Failed");
+
+        return new BadRequestObjectResult(response);
+    };
+});
+
+
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 builder.Services.AddScoped<IAuthServices, AuthServices>();
